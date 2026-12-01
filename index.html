@@ -146,11 +146,11 @@
                             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-indigo-300">
                                 Liang Music 良民富好音樂網
                             </h1>
-                            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                隨機輪播
+                            <span id="poolBadge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                隨機 20 首
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400 hidden sm:block">每次重整隨機洗牌 • 中央焦點動態縮放 • 點擊即刻播放</p>
+                        <p class="text-xs text-slate-400 hidden sm:block">每次重整隨機抽選 20 首 • 中央焦點動態縮放 • 點擊即刻播放</p>
                     </div>
                 </div>
 
@@ -202,7 +202,7 @@
         <!-- 橫向無縫滾動舞台 -->
         <div id="carouselViewport" class="carousel-viewport">
             <div id="carouselTrack" class="carousel-track">
-                <!-- 影片卡片將由 JavaScript 隨機洗牌後動態生成 -->
+                <!-- 影片卡片將由 JavaScript 隨機抽選 20 部後動態生成 -->
             </div>
         </div>
     </main>
@@ -243,12 +243,12 @@
                     </svg>
                 </button>
 
-                <!-- 立即重新洗牌順序 -->
-                <button id="reshuffleBtn" title="立即重新隨機排序" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-sm font-semibold active:scale-95 transition flex items-center gap-1.5">
+                <!-- 立即重新洗牌並換一批 20 首 -->
+                <button id="reshuffleBtn" title="從歌單庫重新隨機抽選 20 首" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-sm font-semibold active:scale-95 transition flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                     </svg>
-                    <span class="hidden sm:inline">重新洗牌</span>
+                    <span class="hidden sm:inline">換一批 / 洗牌</span>
                 </button>
             </div>
 
@@ -270,12 +270,16 @@
 
     <script>
         /**
-         * 1. 精簡版歌單：以後加歌只需要填寫 11 碼影片 ID（或完整網址）與分類標籤，
-         * 標題與頻道名稱會自動透過 YouTube oEmbed 抓取！
+         * 每次畫面最多同時展示的影片數量（避免一次載入過多 iframe 造成瀏覽器卡頓）
+         */
+        const MAX_DISPLAY_VIDEOS = 20;
+
+        /**
+         * 1. 完整歌單庫：以後加歌只需要填寫 11 碼影片 ID（或完整網址）與分類標籤
          */
         const DEFAULT_VIDEOS = [
             { id: 'Wa3n3KuT028', category: '洋流感謝祭✨' },
-            { id: 'b9x23UnkuoE', category: '紅人榜' },
+            { id: 'b9x23UnkuoE', category: '神人榜' },
             { id: 'N2sqYtWtGHY', category: '實驗噪音' },
             { id: 'c6PGKV0C-Ok', category: '實驗噪音' },
             { id: 'VzU2Uz2cGaM', category: '中文翻唱' },
@@ -294,9 +298,46 @@
             { id: 'j8Jc-3fCpRE', category: '神級翻唱' },
             { id: 'lQFnMzhja84', category: '中文翻唱' },
             { id: 'lgmN1erz4DI', category: '曼巴永遠' },
-            { id: 'j3byaJ1bsJg', category: '紅人榜' },
+            { id: 'j3byaJ1bsJg', category: '神人榜' },
             { id: 'bAXXhFbhBw4', category: '89神曲' },
-            { id: 'pvKZnAFI9u4', category: '曼巴永遠' }
+            { id: 'pvKZnAFI9u4', category: '曼巴永遠' },
+            { id: 'h01SK7_VdXE', category: '神級翻唱' },
+            { id: 'EPO7f7hMnOk', category: '曼巴永遠' },
+            { id: 'iq_d8VSM0nw', category: '曼巴永遠' },
+            { id: 'NqI-Z_enSkc', category: '89神曲' },
+            { id: 'JkdddDiJ2SA', category: '神人榜' },
+            { id: '6wDw1WVCHRo', category: '實驗噪音' },
+            { id: 'ddnZJ_c2FU4', category: '曼巴永遠' },
+            { id: 'wJ9abpy5mOA', category: '神級翻唱' },
+            { id: 'Kdps0qQhg40', category: '89神曲' },
+            { id: 'HhbaNgTUFq8', category: '中文翻唱' },
+            { id: 'V-XZcgDkO9o', category: '奇諾比奧' },
+            { id: 'sqsdw3xR62g', category: '實驗噪音' },
+            { id: 'GXEWj099q8s', category: '神級翻唱' },
+            { id: 'jmuqDrB5R-s', category: '曼巴永遠' },
+            { id: 'CDMFjRM7jnA', category: '芒果台' },
+            { id: 'HTmFKi68_YU', category: '神級翻唱' },
+            { id: 'u6NoW94yeTs', category: '神級翻唱' },
+            { id: 'm218ZHJFbac', category: '神人榜' },
+            { id: 'uKCiYJdv6Zg', category: '把槳換掉' },
+            { id: 'DimpLFk-E0Q', category: '神級翻唱' },
+            { id: 'oYbpV5JoOHk', category: '實驗噪音' },
+            { id: 'efdS2QRj_Zw', category: '神人榜' },
+            { id: 'SNdcFPjGsm8', category: '曼巴永遠' },
+            { id: 'iaRtDiK6rU0', category: '實驗噪音' },
+            { id: 'aePe3iAaxv0', category: '中文翻唱' },
+            { id: 'E3tSQPEg6pI', category: '中文翻唱' },
+            { id: 'nCc5THnPE7o', category: '曼巴永遠' },
+            { id: '_VCYXKMYl28', category: '神級翻唱' },
+            { id: 'aQ1G9I9EDZ4', category: '神人榜' },
+            { id: 'PbmXD1ut-jM', category: '神級翻唱' },
+            { id: 'nWAMpa0XgPg', category: '實驗噪音' },
+            { id: 'VnCW9gLYI_Y', category: '神人榜' },
+            { id: 'Rrd7IvsYDS4', category: '神級翻唱' },
+            { id: 'QPoAJ-VLi5Q', category: '89神曲' },
+            { id: '94SmS6YLP5w', category: '神級翻唱' },
+            { id: 'WuZmueUxWkU', category: '神級翻唱' },
+            { id: '4QWRg-IS50o', category: '奇諾比奧' }
         ];
 
         const STORAGE_KEY = 'liang_music_custom_videos_v2';
@@ -316,7 +357,6 @@
             } catch (e) {}
         }
 
-        // 解析並正規化歌單項目（支援直接填網址或 11 碼 ID）
         function normalizeVideoItem(rawItem, metaCache) {
             const rawId = typeof rawItem === 'string' ? rawItem : rawItem.id;
             const id = extractYouTubeId(rawId) || rawId;
@@ -329,7 +369,7 @@
             };
         }
 
-        function loadInitialVideos() {
+        function loadAllPoolVideos() {
             const metaCache = loadMetaCache();
             const normalizedDefaults = DEFAULT_VIDEOS.map(item => normalizeVideoItem(item, metaCache));
             try {
@@ -351,6 +391,20 @@
                 const customOnly = allVideos.filter(v => !defaultIds.has(v.id));
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(customOnly));
             } catch (e) {}
+        }
+
+        /**
+         * 從完整歌單庫中隨機洗牌並只抽出最多 MAX_DISPLAY_VIDEOS（20）部
+         */
+        function pickRandomBatch(pool, limit = MAX_DISPLAY_VIDEOS) {
+            return fisherYatesShuffle(pool).slice(0, limit);
+        }
+
+        function updatePoolBadge() {
+            const badge = document.getElementById('poolBadge');
+            if (badge) {
+                badge.textContent = `隨機 ${state.videos.length} / ${state.allVideos.length} 首`;
+            }
         }
 
         /**
@@ -382,8 +436,8 @@
             }
         }
 
-        // 批次背景補齊尚未有標題的影片資訊，並即時更新畫面上的卡片文字
-        async function hydrateAllVideosMetadata() {
+        // 只針對目前顯示的這 20 部影片抓取標題與頻道資訊，減少網路請求負擔
+        async function hydrateVisibleVideosMetadata() {
             const uniqueIds = [...new Set(state.videos.map(v => v.id))];
             await Promise.all(uniqueIds.map(async (id) => {
                 const meta = await fetchVideoMetadata(id);
@@ -393,7 +447,12 @@
                         v.channel = meta.channel;
                     }
                 });
-                // 即時更新三組無縫軌道中所有對應卡片的文字與屬性
+                state.allVideos.forEach(v => {
+                    if (v.id === id) {
+                        v.title = meta.title;
+                        v.channel = meta.channel;
+                    }
+                });
                 const matchingCards = track.querySelectorAll(`.video-card[data-video-id="${id}"]`);
                 matchingCards.forEach(card => {
                     const titleEl = card.querySelector('.video-title');
@@ -415,7 +474,8 @@
 
         // 應用程式狀態管理
         const state = {
-            videos: [],
+            allVideos: [],           // 完整歌單庫（60+ 首）
+            videos: [],              // 目前實際渲染在軌道上的 20 首
             scrollX: 0,
             baseSpeed: 1.1,          // 自動移動速度（像素/幀）
             userPaused: false,       // 使用者手動點擊暫停
@@ -506,7 +566,7 @@
         }
 
         /**
-         * 3. 渲染橫向無縫循環影片軌道
+         * 3. 渲染橫向無縫循環影片軌道（最多 20 首 × 3 組）
          */
         function renderCarousel() {
             Object.values(state.ytPlayers).forEach(player => {
@@ -596,6 +656,7 @@
             });
 
             updateDimensions();
+            updatePoolBadge();
 
             const viewportCenter = window.innerWidth / 2;
             state.scrollX = -state.singleSetWidth + (viewportCenter - state.cardWidth / 2);
@@ -881,10 +942,11 @@
 
             reshuffleBtn.addEventListener('click', () => {
                 smoothTargetX = null;
-                state.videos = fisherYatesShuffle(state.videos);
+                state.videos = pickRandomBatch(state.allVideos, MAX_DISPLAY_VIDEOS);
                 renderCarousel();
+                hydrateVisibleVideosMetadata();
                 updateStatusIndicator();
-                showToast('已重新隨機打亂所有影片順序！', '🎲');
+                showToast(`已從 ${state.allVideos.length} 首中重新隨機抽出 ${state.videos.length} 首！`, '🎲');
             });
 
             speedRange.addEventListener('input', (e) => {
@@ -901,9 +963,18 @@
                     return;
                 }
 
-                if (state.videos.some(v => v.id === videoId)) {
-                    showToast('此影片已經在展示清單中囉！', 'ℹ️');
+                // 若已在完整歌單庫中，直接移到目前顯示的 20 首最前面
+                const existingInPool = state.allVideos.find(v => v.id === videoId);
+                if (existingInPool) {
                     youtubeInput.value = '';
+                    state.videos = [
+                        existingInPool,
+                        ...state.videos.filter(v => v.id !== videoId)
+                    ].slice(0, MAX_DISPLAY_VIDEOS);
+                    smoothTargetX = null;
+                    renderCarousel();
+                    hydrateVisibleVideosMetadata();
+                    showToast(`已在歌單中，已為您排到最前面：${existingInPool.title}`, '🎬');
                     return;
                 }
 
@@ -911,14 +982,17 @@
                 showToast('正在抓取影片標題與頻道資訊...', '🔍');
                 const meta = await fetchVideoMetadata(videoId);
 
-                state.videos.unshift({
+                const newVideo = {
                     id: videoId,
                     title: meta.title,
                     channel: meta.channel,
                     category: '自訂播放'
-                });
+                };
 
-                saveCustomVideos(state.videos);
+                state.allVideos.unshift(newVideo);
+                saveCustomVideos(state.allVideos);
+
+                state.videos = [newVideo, ...state.videos].slice(0, MAX_DISPLAY_VIDEOS);
                 smoothTargetX = null;
                 renderCarousel();
                 showToast(`已加入：${meta.title}`, '🎬');
@@ -933,9 +1007,10 @@
          * 8. 初始化應用程式
          */
         window.addEventListener('DOMContentLoaded', () => {
-            state.videos = fisherYatesShuffle(loadInitialVideos());
+            state.allVideos = loadAllPoolVideos();
+            state.videos = pickRandomBatch(state.allVideos, MAX_DISPLAY_VIDEOS);
             renderCarousel();
-            hydrateAllVideosMetadata();
+            hydrateVisibleVideosMetadata();
             setupDragAndTouch();
             bindControls();
             updateStatusIndicator();
