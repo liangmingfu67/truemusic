@@ -2,26 +2,852 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>梁鳴富推薦好音樂網</title>
-
-    <!-- 1. 設定 Discord / IG / FB 抓取的 Open Graph 預覽標籤 -->
-    <meta property="og:type" content="article" />
-    <meta property="og:site_name" content="狗熊日報" />
-    <meta property="og:title" content="梁鳴富推薦好音樂網" />
-    <meta property="og:description" content="我是梁鳴富，一名資深音樂愛好者，我的品味無須質疑，這裡分享的都是好音樂。" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liang Music | 良民富好音樂網</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC 與 Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
     
-    <!-- 預覽縮圖網址（請替換為你想顯示的新聞圖片直連網址） -->
-    <meta property="og:image" content="https://i.ibb.co/DHNvKJr5/1795144607599.jpg" />
+    <style>
+        /* 自訂全域字體與深色劇院背景 */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #07090e;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none; /* 防止拖曳軌道時反白文字 */
+        }
 
-    <!-- 2. 設定大圖預覽模式（讓 Discord 顯示為大張橫幅圖片） -->
-    <meta name="twitter:card" content="summary_large_image" />
+        /* 動態環境光暈背景 */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .ambient-orb-1 {
+            position: absolute;
+            top: -15%;
+            left: 10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(7, 9, 14, 0) 70%);
+            filter: blur(60px);
+            animation: floatOrb 18s ease-in-out infinite alternate;
+        }
+        .ambient-orb-2 {
+            position: absolute;
+            bottom: -20%;
+            right: 5%;
+            width: 55vw;
+            height: 55vw;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.12) 0%, rgba(7, 9, 14, 0) 70%);
+            filter: blur(70px);
+            animation: floatOrb 22s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, -30px) scale(1.1); }
+        }
+
+        /* 玻璃擬態卡片樣式 */
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* 橫向輪播舞台遮罩（兩側漸層淡出） */
+        .carousel-viewport {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            padding: 3.5rem 0; /* 預留上下空間給放大後的卡片陰影與縮放 */
+            mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+            cursor: grab;
+        }
+        .carousel-viewport:active {
+            cursor: grabbing;
+        }
+
+        /* 橫向軌道 */
+        .carousel-track {
+            display: flex;
+            align-items: center;
+            will-change: transform;
+        }
+
+        /* 影片卡片基礎樣式與 GPU 加速 */
+        .video-card {
+            flex-shrink: 0;
+            will-change: transform, opacity, filter;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 當卡片處於正中央焦點時的高亮外框 */
+        .video-card.is-center {
+            border-color: rgba(129, 140, 248, 0.55);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 35px rgba(99, 102, 241, 0.25);
+        }
+
+        /* 正在播放影片的卡片發光效果 */
+        .video-card.is-playing {
+            border-color: rgba(244, 63, 94, 0.8) !important;
+            box-shadow: 0 25px 55px -10px rgba(0, 0, 0, 0.9), 0 0 40px rgba(244, 63, 94, 0.35) !important;
+        }
+
+        /* 拖曳時暫時禁用 iframe 滑鼠事件，避免 iframe 吃掉拖曳動作 */
+        body.is-dragging iframe {
+            pointer-events: none !important;
+        }
+
+        /* 自訂滾動條隱藏 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07090e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 9999px;
+        }
+    </style>
 </head>
-<body>
-    <p>新聞頁面載入中，請稍候...</p>
+<body class="min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
 
-    <!-- 3. 給真人瀏覽器執行的跳轉語法（社群爬蟲不會執行此段 JS） -->
+    <!-- 背景環境光暈 -->
+    <div class="ambient-bg">
+        <div class="ambient-orb-1"></div>
+        <div class="ambient-orb-2"></div>
+    </div>
+
+    <!-- 頂部導覽與控制列 -->
+    <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 z-20">
+        <div class="glass-panel rounded-2xl p-4 sm:px-6 flex flex-col lg:flex-row items-center justify-between gap-4 shadow-2xl">
+            <!-- 品牌標題區 -->
+            <div class="flex items-center gap-3.5 w-full lg:w-auto justify-between lg:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-rose-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-indigo-300">
+                                Liang Music 良民富好音樂網
+                            </h1>
+                            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                隨機輪播
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 hidden sm:block">每次重整隨機洗牌 • 中央焦點動態縮放 • 點擊即刻播放</p>
+                    </div>
+                </div>
+
+                <!-- 手機版狀態指示燈 -->
+                <div id="mobileStatusBadge" class="lg:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/70 text-xs text-slate-300">
+                    <span id="mobileStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="mobileStatusText">自動巡航中</span>
+                </div>
+            </div>
+
+            <!-- 新增自訂 YouTube 影片輸入表單 -->
+            <form id="addVideoForm" class="flex w-full lg:max-w-md items-center gap-2">
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                        </svg>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="youtubeInput" 
+                        placeholder="貼上 YouTube 網址或 11 碼影片 ID..." 
+                        class="w-full pl-9 pr-3 py-2 text-sm bg-slate-900/80 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                    >
+                </div>
+                <button 
+                    type="submit" 
+                    class="px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shadow-lg shadow-indigo-600/25 transition whitespace-nowrap flex items-center gap-1.5"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>加入影片</span>
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <!-- 主要動態輪播展示區 -->
+    <main class="flex-1 flex flex-col justify-center relative my-auto">
+        <!-- 提示 Toast 訊息框 -->
+        <div id="toastContainer" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3">
+            <div id="toastContent" class="glass-panel px-4 py-2.5 rounded-full shadow-2xl border border-indigo-400/30 flex items-center gap-2 text-sm font-medium text-white">
+                <span id="toastIcon">✨</span>
+                <span id="toastMessage">訊息提示</span>
+            </div>
+        </div>
+
+        <!-- 橫向無縫滾動舞台 -->
+        <div id="carouselViewport" class="carousel-viewport">
+            <div id="carouselTrack" class="carousel-track">
+                <!-- 影片卡片將由 JavaScript 隨機洗牌後動態生成 -->
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部控制列與操作說明 -->
+    <footer class="w-full max-w-5xl mx-auto px-4 sm:px-6 pb-6 pt-2 z-20">
+        <div class="glass-panel rounded-2xl p-3 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+            
+            <!-- 左側：即時運行狀態 -->
+            <div class="hidden lg:flex items-center gap-2.5 text-xs font-medium text-slate-300 min-w-[170px]">
+                <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="statusText">自動橫向移動中</span>
+            </div>
+
+            <!-- 中央：輪播控制按鈕群 -->
+            <div class="flex items-center justify-center gap-2 sm:gap-3 mx-auto">
+                <!-- 上一部 -->
+                <button id="prevBtn" title="向左切換" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 active:scale-95 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+
+                <!-- 暫停 / 繼續自動移動 -->
+                <button id="toggleAutoBtn" class="px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-100 text-sm font-semibold active:scale-95 transition flex items-center gap-2 min-w-[130px] justify-center">
+                    <span id="toggleIcon">
+                        <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>
+                    </span>
+                    <span id="toggleText">暫停移動</span>
+                </button>
+
+                <!-- 下一部 -->
+                <button id="nextBtn" title="向右切換" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 active:scale-95 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+
+                <!-- 立即重新洗牌順序 -->
+                <button id="reshuffleBtn" title="立即重新隨機排序" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-sm font-semibold active:scale-95 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="hidden sm:inline">重新洗牌</span>
+                </button>
+            </div>
+
+            <!-- 右側：速度調整與操作提示 -->
+            <div class="hidden md:flex items-center gap-3 text-xs text-slate-400">
+                <label for="speedRange" class="flex items-center gap-2 cursor-pointer">
+                    <span>速度</span>
+                    <input id="speedRange" type="range" min="0.4" max="2.5" step="0.1" value="1.1" class="w-20 accent-indigo-500 cursor-pointer">
+                </label>
+            </div>
+        </div>
+        <p class="text-center text-[11px] text-slate-500 mt-2.5">
+            提示：將滑鼠移至影片上方或點擊播放時會自動暫停滾動；支援滑鼠拖曳與觸控左右滑動瀏覽。
+        </p>
+    </footer>
+
+    <!-- 引入 YouTube IFrame Player API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
     <script>
-        window.location.replace("https://youtube.com/watch?v=aePe3iAaxv0");
+        /**
+         * 1. 預設精選可嵌入播放（Embeddable）的 YouTube 影片清單
+         */
+        const DEFAULT_VIDEOS = [
+            {
+                id: 'Wa3n3KuT028',
+                title: '《台北順起來 𝙁𝙪𝙩𝙪𝙧𝙚 𝙎𝙤𝙤𝙣》2026 沈伯洋官方競選歌曲X市民歌曲募集',
+                channel: '沈伯洋Puma',
+                category: '洋流感謝祭✨'
+            },
+            {
+                id: 'b9x23UnkuoE',
+                title: '蔡昌憲 曾宥嘉－遏手把（原曲：APT.）｜純享版｜超級紅人榜｜114.12.28',
+                channel: '超級紅人榜',
+                category: '紅人榜'
+            },
+            {
+                id: 'N2sqYtWtGHY',
+                title: '30th淡江大學金韶獎【創作組05】楊智宇-啊！！！',
+                channel: '金韶獎',
+                category: '噪音'
+            },
+            {
+                id: 'c6PGKV0C-Ok',
+                title: 'Lost Rivers Song',
+                channel: 'karidea',
+                category: '噪音'
+            },
+            {
+                id: 'VzU2Uz2cGaM',
+                title: '愛♡スクリ～ム!-aiscream 中文版(Chinese Ver.)',
+                channel: '金大中文版',
+                category: '中文翻唱'
+            },
+            {
+                id: 'akaXUkxErb0',
+                title: 'LiSA - 炎（Homura）-YUKA from LOOP H☆R - Cover 歌ってみた！？【すごいバンド】',
+                channel: 'TORU STUDIO',
+                category: '翻唱'
+            },
+            {
+                id: 'EdQRXv6xL5o',
+                title: '金嗓盃精華 - 高爾宣【 Without You 】cover 備份 ( 1080p )',
+                channel: 'Zong You Cai',
+                category: '翻唱'
+            },
+            {
+                id: 'jDwVkXVHIqg',
+                title: 'toad sings chandelier',
+                channel: 'melancholiaah',
+                category: '奇諾比奧'
+            }
+        ];
+
+        // 應用程式狀態管理
+        const state = {
+            videos: [],
+            scrollX: 0,
+            baseSpeed: 1.1,          // 自動移動速度（像素/幀）
+            userPaused: false,       // 使用者手動點擊暫停
+            isHovering: false,       // 滑鼠是否懸停在卡片上
+            playingCount: 0,         // 目前正在播放中的 YouTube 影片數量
+            isDragging: false,       // 是否正在拖曳軌道
+            dragStartX: 0,
+            dragStartScrollX: 0,
+            dragVelocity: 0,
+            lastDragX: 0,
+            cardWidth: 380,          // 單張卡片寬度（會隨 RWD 動態更新）
+            cardGap: 28,             // 卡片間距
+            singleSetWidth: 0,       // 一組完整清單的總寬度（用於無縫循環）
+            ytPlayers: {},           // 儲存 YT.Player 實例
+            ytApiReady: false,
+            toastTimer: null
+        };
+
+        // DOM 元素參照
+        const viewport = document.getElementById('carouselViewport');
+        const track = document.getElementById('carouselTrack');
+        const toggleAutoBtn = document.getElementById('toggleAutoBtn');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const toggleText = document.getElementById('toggleText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const reshuffleBtn = document.getElementById('reshuffleBtn');
+        const speedRange = document.getElementById('speedRange');
+        const addVideoForm = document.getElementById('addVideoForm');
+        const youtubeInput = document.getElementById('youtubeInput');
+
+        /**
+         * 2. Fisher-Yates 洗牌演算法
+         */
+        function fisherYatesShuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * 顯示自訂 Toast 通知
+         */
+        function showToast(message, icon = '✨') {
+            const container = document.getElementById('toastContainer');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = message;
+            iconEl.textContent = icon;
+
+            container.classList.remove('opacity-0', '-translate-y-3');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(state.toastTimer);
+            state.toastTimer = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', '-translate-y-3');
+            }, 2800);
+        }
+
+        /**
+         * 根據螢幕寬度計算響應式卡片尺寸
+         */
+        function updateDimensions() {
+            const vw = window.innerWidth;
+            if (vw < 640) {
+                state.cardWidth = Math.min(vw * 0.82, 320);
+                state.cardGap = 18;
+            } else if (vw < 1024) {
+                state.cardWidth = 360;
+                state.cardGap = 24;
+            } else {
+                state.cardWidth = 420;
+                state.cardGap = 30;
+            }
+
+            const cards = track.querySelectorAll('.video-card');
+            cards.forEach(card => {
+                card.style.width = `${state.cardWidth}px`;
+                card.style.marginRight = `${state.cardGap}px`;
+            });
+
+            state.singleSetWidth = state.videos.length * (state.cardWidth + state.cardGap);
+        }
+
+        /**
+         * 3. 渲染橫向無縫循環影片軌道
+         */
+        function renderCarousel() {
+            Object.values(state.ytPlayers).forEach(player => {
+                if (player && typeof player.destroy === 'function') {
+                    try { player.destroy(); } catch (e) {}
+                }
+            });
+            state.ytPlayers = {};
+            state.playingCount = 0;
+            track.innerHTML = '';
+
+            // 判斷是否為有效的 http/https 網頁環境（排除本機 file:// 直接雙擊開啟導致的 Referer/Origin 驗證錯誤）
+            const isHttp = window.location.protocol.startsWith('http');
+            const originParam = isHttp ? `&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}` : '';
+
+            const tripleList = [...state.videos, ...state.videos, ...state.videos];
+
+            tripleList.forEach((video, globalIndex) => {
+                const domId = `yt-player-${globalIndex}-${video.id}`;
+                const card = document.createElement('article');
+                card.className = 'video-card glass-panel rounded-2xl overflow-hidden border border-white/10 flex flex-col relative group';
+                card.dataset.videoId = video.id;
+                card.dataset.domId = domId;
+
+                card.innerHTML = `
+                    <!-- 16:9 YouTube 播放器容器 -->
+                    <div class="relative w-full aspect-video bg-slate-950 overflow-hidden">
+                        <iframe 
+                            id="${domId}"
+                            class="w-full h-full border-0"
+                            src="https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&playsinline=1${originParam}"
+                            title="${escapeHtml(video.title)}"
+                            referrerpolicy="strict-origin-when-cross-origin"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowfullscreen
+                            loading="lazy"
+                        ></iframe>
+                        <!-- 正在播放中徽章 -->
+                        <div class="playing-badge hidden absolute top-3 left-3 px-2.5 py-1 rounded-full bg-rose-600/90 backdrop-blur-md text-white text-[11px] font-bold tracking-wide flex items-center gap-1.5 shadow-lg pointer-events-none">
+                            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                            <span>正在播放</span>
+                        </div>
+                    </div>
+
+                    <!-- 卡片底部資訊區 -->
+                    <div class="p-4 flex items-center justify-between gap-3 bg-gradient-to-b from-slate-900/40 to-slate-950/80">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/20">
+                                    ${escapeHtml(video.category)}
+                                </span>
+                                <span class="text-xs text-slate-400 truncate">${escapeHtml(video.channel)}</span>
+                            </div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-100 truncate group-hover:text-indigo-300 transition-colors" title="${escapeHtml(video.title)}">
+                                ${escapeHtml(video.title)}
+                            </h2>
+                        </div>
+                        <!-- 聚焦到此影片按鈕 -->
+                        <button 
+                            type="button"
+                            class="focus-card-btn shrink-0 w-9 h-9 rounded-xl bg-white/5 hover:bg-indigo-500/30 border border-white/10 hover:border-indigo-400/50 flex items-center justify-center text-slate-300 hover:text-white transition"
+                            title="移至中央焦點"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+
+                card.addEventListener('mouseenter', () => {
+                    state.isHovering = true;
+                    updateStatusIndicator();
+                });
+                card.addEventListener('mouseleave', () => {
+                    state.isHovering = false;
+                    updateStatusIndicator();
+                });
+
+                const focusBtn = card.querySelector('.focus-card-btn');
+                focusBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    centerCard(card);
+                });
+
+                track.appendChild(card);
+            });
+
+            updateDimensions();
+
+            const viewportCenter = window.innerWidth / 2;
+            state.scrollX = -state.singleSetWidth + (viewportCenter - state.cardWidth / 2);
+
+            if (isHttp && state.ytApiReady) {
+                bindYouTubePlayers();
+            }
+        }
+
+        /**
+         * 綁定 YouTube IFrame API 播放器事件
+         */
+        function bindYouTubePlayers() {
+            if (!window.YT || !window.YT.Player || !window.location.protocol.startsWith('http')) return;
+
+            const cards = track.querySelectorAll('.video-card');
+            cards.forEach(card => {
+                const domId = card.dataset.domId;
+                if (state.ytPlayers[domId]) return;
+
+                try {
+                    state.ytPlayers[domId] = new YT.Player(domId, {
+                        events: {
+                            onStateChange: (event) => handlePlayerStateChange(event, card)
+                        }
+                    });
+                } catch (err) {
+                    // 忽略尚未載入完成的 iframe 例外
+                }
+            });
+        }
+
+        window.onYouTubeIframeAPIReady = function() {
+            state.ytApiReady = true;
+            bindYouTubePlayers();
+        };
+
+        /**
+         * 處理個別 YouTube 影片播放狀態變更
+         */
+        function handlePlayerStateChange(event, card) {
+            const playerState = event.data;
+            const badge = card.querySelector('.playing-badge');
+            const wasPlaying = card.classList.contains('is-playing');
+
+            if (playerState === YT.PlayerState.PLAYING || playerState === YT.PlayerState.BUFFERING) {
+                if (!wasPlaying) {
+                    card.classList.add('is-playing');
+                    if (badge) badge.classList.remove('hidden');
+                    state.playingCount++;
+                    centerCard(card);
+                }
+            } else if (playerState === YT.PlayerState.PAUSED || playerState === YT.PlayerState.ENDED) {
+                if (wasPlaying) {
+                    card.classList.remove('is-playing');
+                    if (badge) badge.classList.add('hidden');
+                    state.playingCount = Math.max(0, state.playingCount - 1);
+                }
+            }
+
+            updateStatusIndicator();
+        }
+
+        /**
+         * 平滑移動軌道，讓指定卡片對齊螢幕正中央
+         */
+        let smoothTargetX = null;
+        function centerCard(cardElement) {
+            const cards = Array.from(track.children);
+            const index = cards.indexOf(cardElement);
+            if (index === -1) return;
+
+            const viewportCenter = window.innerWidth / 2;
+            const cardOffsetInTrack = index * (state.cardWidth + state.cardGap);
+            smoothTargetX = viewportCenter - (cardOffsetInTrack + state.cardWidth / 2);
+        }
+
+        /**
+         * 4. 核心動畫迴圈 (requestAnimationFrame)
+         */
+        function animate() {
+            const shouldMove = !state.userPaused && !state.isHovering && state.playingCount === 0 && !state.isDragging;
+
+            if (smoothTargetX !== null && !state.isDragging) {
+                const diff = smoothTargetX - state.scrollX;
+                if (Math.abs(diff) < 0.8) {
+                    state.scrollX = smoothTargetX;
+                    smoothTargetX = null;
+                } else {
+                    state.scrollX += diff * 0.12;
+                }
+            } else if (shouldMove) {
+                state.scrollX -= state.baseSpeed;
+            } else if (!state.isDragging && Math.abs(state.dragVelocity) > 0.1) {
+                state.scrollX += state.dragVelocity;
+                state.dragVelocity *= 0.92;
+            }
+
+            if (state.singleSetWidth > 0) {
+                if (state.scrollX <= -state.singleSetWidth * 2) {
+                    state.scrollX += state.singleSetWidth;
+                    if (smoothTargetX !== null) smoothTargetX += state.singleSetWidth;
+                } else if (state.scrollX >= -state.singleSetWidth * 0.2) {
+                    state.scrollX -= state.singleSetWidth;
+                    if (smoothTargetX !== null) smoothTargetX -= state.singleSetWidth;
+                }
+            }
+
+            track.style.transform = `translate3d(${state.scrollX}px, 0, 0)`;
+            updateCardsVisualDepth();
+            requestAnimationFrame(animate);
+        }
+
+        /**
+         * 計算畫面中每張卡片與螢幕中央的距離，套用縮放與景深效果
+         */
+        function updateCardsVisualDepth() {
+            const viewportCenter = window.innerWidth / 2;
+            const maxDistance = Math.max(window.innerWidth * 0.65, 500);
+            const cards = track.children;
+
+            for (let i = 0; i < cards.length; i++) {
+                const card = cards[i];
+                const cardCenter = state.scrollX + i * (state.cardWidth + state.cardGap) + state.cardWidth / 2;
+                const distance = Math.abs(viewportCenter - cardCenter);
+
+                if (distance > maxDistance * 1.4) {
+                    continue;
+                }
+
+                const ratio = Math.min(distance / maxDistance, 1);
+                const easeFactor = Math.cos(ratio * (Math.PI / 2));
+
+                const scale = 0.85 + (0.23 * easeFactor);
+                const opacity = 0.52 + (0.48 * easeFactor);
+                const brightness = 0.68 + (0.32 * easeFactor);
+
+                card.style.transform = `scale(${scale.toFixed(4)})`;
+                card.style.opacity = opacity.toFixed(3);
+                card.style.filter = `brightness(${brightness.toFixed(3)})`;
+                card.style.zIndex = Math.round(easeFactor * 30);
+
+                if (distance < (state.cardWidth + state.cardGap) * 0.45) {
+                    card.classList.add('is-center');
+                } else {
+                    card.classList.remove('is-center');
+                }
+            }
+        }
+
+        /**
+         * 更新 UI 上的自動輪播狀態文字與指示燈
+         */
+        function updateStatusIndicator() {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            const mDot = document.getElementById('mobileStatusDot');
+            const mText = document.getElementById('mobileStatusText');
+
+            let statusLabel = '自動橫向移動中';
+            let dotColor = 'bg-emerald-400';
+
+            if (state.playingCount > 0) {
+                statusLabel = '影片播放中（已暫停移動）';
+                dotColor = 'bg-rose-500';
+            } else if (state.userPaused) {
+                statusLabel = '已手動暫停移動';
+                dotColor = 'bg-amber-400';
+            } else if (state.isHovering) {
+                statusLabel = '滑鼠懸停（暫停中）';
+                dotColor = 'bg-indigo-400';
+            }
+
+            if (text) text.textContent = statusLabel;
+            if (mText) mText.textContent = statusLabel;
+            if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${dotColor} animate-pulse`;
+            if (mDot) mDot.className = `w-2 h-2 rounded-full ${dotColor} animate-pulse`;
+        }
+
+        /**
+         * 5. 滑鼠拖曳與觸控滑動事件支援
+         */
+        function setupDragAndTouch() {
+            const onStart = (clientX) => {
+                state.isDragging = true;
+                smoothTargetX = null;
+                state.dragStartX = clientX;
+                state.lastDragX = clientX;
+                state.dragStartScrollX = state.scrollX;
+                state.dragVelocity = 0;
+                document.body.classList.add('is-dragging');
+            };
+
+            const onMove = (clientX) => {
+                if (!state.isDragging) return;
+                const delta = clientX - state.dragStartX;
+                state.dragVelocity = clientX - state.lastDragX;
+                state.lastDragX = clientX;
+                state.scrollX = state.dragStartScrollX + delta;
+            };
+
+            const onEnd = () => {
+                if (!state.isDragging) return;
+                state.isDragging = false;
+                document.body.classList.remove('is-dragging');
+            };
+
+            viewport.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                onStart(e.clientX);
+            });
+            window.addEventListener('mousemove', (e) => onMove(e.clientX));
+            window.addEventListener('mouseup', onEnd);
+
+            viewport.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    onStart(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            viewport.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && state.isDragging) {
+                    onMove(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            viewport.addEventListener('touchend', onEnd);
+        }
+
+        /**
+         * 6. 解析各種格式的 YouTube 連結或 11 碼 Video ID
+         */
+        function extractYouTubeId(input) {
+            const trimmed = input.trim();
+            if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+                return trimmed;
+            }
+            const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+            const match = trimmed.match(regExp);
+            return match ? match[1] : null;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * 7. 綁定所有控制按鈕與表單事件
+         */
+        function bindControls() {
+            toggleAutoBtn.addEventListener('click', () => {
+                state.userPaused = !state.userPaused;
+                if (state.userPaused) {
+                    toggleText.textContent = '繼續移動';
+                    toggleIcon.innerHTML = `
+                        <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>`;
+                    showToast('已暫停自動橫向移動', '⏸️');
+                } else {
+                    toggleText.textContent = '暫停移動';
+                    toggleIcon.innerHTML = `
+                        <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>`;
+                    showToast('已恢復自動橫向移動', '▶️');
+                }
+                updateStatusIndicator();
+            });
+
+            prevBtn.addEventListener('click', () => {
+                const step = state.cardWidth + state.cardGap;
+                const currentTarget = smoothTargetX !== null ? smoothTargetX : state.scrollX;
+                smoothTargetX = currentTarget + step;
+            });
+
+            nextBtn.addEventListener('click', () => {
+                const step = state.cardWidth + state.cardGap;
+                const currentTarget = smoothTargetX !== null ? smoothTargetX : state.scrollX;
+                smoothTargetX = currentTarget - step;
+            });
+
+            reshuffleBtn.addEventListener('click', () => {
+                smoothTargetX = null;
+                state.videos = fisherYatesShuffle(state.videos);
+                renderCarousel();
+                updateStatusIndicator();
+                showToast('已重新隨機打亂所有影片順序！', '🎲');
+            });
+
+            speedRange.addEventListener('input', (e) => {
+                state.baseSpeed = parseFloat(e.target.value);
+            });
+
+            addVideoForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const rawVal = youtubeInput.value;
+                const videoId = extractYouTubeId(rawVal);
+
+                if (!videoId) {
+                    showToast('請輸入有效的 YouTube 影片網址或 11 碼 ID', '⚠️');
+                    return;
+                }
+
+                if (state.videos.some(v => v.id === videoId)) {
+                    showToast('此影片已經在展示清單中囉！', 'ℹ️');
+                    youtubeInput.value = '';
+                    return;
+                }
+
+                state.videos.unshift({
+                    id: videoId,
+                    title: `自訂精選影片 (${videoId})`,
+                    channel: '使用者新增',
+                    category: '自訂播放'
+                });
+
+                youtubeInput.value = '';
+                smoothTargetX = null;
+                renderCarousel();
+                showToast('成功加入新影片並置於展示前列！', '🎬');
+            });
+
+            window.addEventListener('resize', () => {
+                updateDimensions();
+            });
+        }
+
+        /**
+         * 8. 初始化應用程式
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            state.videos = fisherYatesShuffle(DEFAULT_VIDEOS);
+            renderCarousel();
+            setupDragAndTouch();
+            bindControls();
+            updateStatusIndicator();
+            requestAnimationFrame(animate);
+        });
     </script>
 </body>
 </html>
