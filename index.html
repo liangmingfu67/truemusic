@@ -68,7 +68,7 @@
             position: relative;
             width: 100%;
             overflow: hidden;
-            padding: 3.5rem 0; /* 預留上下空間給放大後的卡片陰影與縮放 */
+            padding: 3.5rem 0;
             mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
             -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
             cursor: grab;
@@ -270,76 +270,148 @@
 
     <script>
         /**
-         * 1. 預設精選可嵌入播放（Embeddable）的 YouTube 影片清單
+         * 1. 精簡版歌單：以後加歌只需要填寫 11 碼影片 ID（或完整網址）與分類標籤，
+         * 標題與頻道名稱會自動透過 YouTube oEmbed 抓取！
          */
         const DEFAULT_VIDEOS = [
-            {
-                id: 'Wa3n3KuT028',
-                title: '《台北順起來 𝙁𝙪𝙩𝙪𝙧𝙚 𝙎𝙤𝙤𝙣》2026 沈伯洋官方競選歌曲X市民歌曲募集',
-                channel: '沈伯洋Puma',
-                category: '洋流感謝祭✨'
-            },
-            {
-                id: 'b9x23UnkuoE',
-                title: '蔡昌憲 曾宥嘉－遏手把（原曲：APT.）｜純享版｜超級紅人榜｜114.12.28',
-                channel: '超級紅人榜',
-                category: '紅人榜'
-            },
-            {
-                id: 'N2sqYtWtGHY',
-                title: '30th淡江大學金韶獎【創作組05】楊智宇-啊！！！',
-                channel: '金韶獎',
-                category: '噪音'
-            },
-            {
-                id: 'c6PGKV0C-Ok',
-                title: 'Lost Rivers Song',
-                channel: 'karidea',
-                category: '噪音'
-            },
-            {
-                id: 'VzU2Uz2cGaM',
-                title: '愛♡スクリ～ム!-aiscream 中文版(Chinese Ver.)',
-                channel: '金大中文版',
-                category: '中文翻唱'
-            },
-            {
-                id: 'akaXUkxErb0',
-                title: 'LiSA - 炎（Homura）-YUKA from LOOP H☆R - Cover 歌ってみた！？【すごいバンド】',
-                channel: 'TORU STUDIO',
-                category: '翻唱'
-            },
-            {
-                id: 'EdQRXv6xL5o',
-                title: '金嗓盃精華 - 高爾宣【 Without You 】cover 備份 ( 1080p )',
-                channel: 'Zong You Cai',
-                category: '翻唱'
-            },
-            {
-                id: 'jDwVkXVHIqg',
-                title: 'toad sings chandelier',
-                channel: 'melancholiaah',
-                category: '奇諾比奧'
-            }
-            {
-                id: 'D-PQ0PHZ7go',
-                title: 'C.Holly - 三不娶 奇諾比奧COVER',
-                channel: '劍城京介',
-                category: '奇諾比奧'
-            }
-            {
-                id: 'HsnTxKrNvyo',
-                title: '威傅 死了都要愛',
-                channel: '菲慈辜獻計',
-                category: '翻唱'
-            }
-            {
-                id: 'XCMgVE6VcB8',
-                title: '奇諾比奧 唱 遏手把（再改良版）',
-                channel: 'Black Wu',
-                category: '奇諾比奧'
-            }
+            { id: 'Wa3n3KuT028', category: '洋流感謝祭✨' },
+            { id: 'b9x23UnkuoE', category: '紅人榜' },
+            { id: 'N2sqYtWtGHY', category: '實驗噪音' },
+            { id: 'c6PGKV0C-Ok', category: '實驗噪音' },
+            { id: 'VzU2Uz2cGaM', category: '中文翻唱' },
+            { id: 'akaXUkxErb0', category: '神級翻唱' },
+            { id: 'EdQRXv6xL5o', category: '神級翻唱' },
+            { id: 'jDwVkXVHIqg', category: '奇諾比奧' },
+            { id: 'D-PQ0PHZ7go', category: '奇諾比奧' },
+            { id: 'HsnTxKrNvyo', category: '神級翻唱' },
+            { id: 'XCMgVE6VcB8', category: '奇諾比奧' },
+            { id: 'kUvT3eBfN9w', category: '89神曲' },
+            { id: 'jAA0WbWQO5w', category: '奇諾比奧' },
+            { id: 'MZpZahKtyVo', category: '中文翻唱' },
+            { id: 'TErGiheo20k', category: '曼巴永遠' },
+            { id: 'yI2GN06s-qo', category: '芒果台' },
+            { id: 'cTqgdgVroUs', category: '曼巴永遠' },
+            { id: 'j8Jc-3fCpRE', category: '神級翻唱' },
+            { id: 'lQFnMzhja84', category: '中文翻唱' },
+            { id: 'lgmN1erz4DI', category: '曼巴永遠' },
+            { id: 'j3byaJ1bsJg', category: '紅人榜' },
+            { id: 'bAXXhFbhBw4', category: '89神曲' },
+            { id: 'pvKZnAFI9u4', category: '曼巴永遠' }
         ];
+
+        const STORAGE_KEY = 'liang_music_custom_videos_v2';
+        const META_CACHE_KEY = 'liang_music_meta_cache_v1';
+
+        function loadMetaCache() {
+            try {
+                return JSON.parse(localStorage.getItem(META_CACHE_KEY) || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveMetaCache(cache) {
+            try {
+                localStorage.setItem(META_CACHE_KEY, JSON.stringify(cache));
+            } catch (e) {}
+        }
+
+        // 解析並正規化歌單項目（支援直接填網址或 11 碼 ID）
+        function normalizeVideoItem(rawItem, metaCache) {
+            const rawId = typeof rawItem === 'string' ? rawItem : rawItem.id;
+            const id = extractYouTubeId(rawId) || rawId;
+            const cached = metaCache[id] || {};
+            return {
+                id,
+                title: (rawItem && rawItem.title) || cached.title || '載入影片資訊中...',
+                channel: (rawItem && rawItem.channel) || cached.channel || 'YouTube',
+                category: (rawItem && rawItem.category) || '精選推薦'
+            };
+        }
+
+        function loadInitialVideos() {
+            const metaCache = loadMetaCache();
+            const normalizedDefaults = DEFAULT_VIDEOS.map(item => normalizeVideoItem(item, metaCache));
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                if (Array.isArray(saved) && saved.length > 0) {
+                    const existingIds = new Set(normalizedDefaults.map(v => v.id));
+                    const validCustom = saved
+                        .filter(v => v && typeof v.id === 'string' && !existingIds.has(v.id))
+                        .map(v => normalizeVideoItem(v, metaCache));
+                    return [...validCustom, ...normalizedDefaults];
+                }
+            } catch (e) {}
+            return normalizedDefaults;
+        }
+
+        function saveCustomVideos(allVideos) {
+            try {
+                const defaultIds = new Set(DEFAULT_VIDEOS.map(v => extractYouTubeId(v.id) || v.id));
+                const customOnly = allVideos.filter(v => !defaultIds.has(v.id));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(customOnly));
+            } catch (e) {}
+        }
+
+        /**
+         * 透過 YouTube 官方 oEmbed 接口自動抓取真實歌名與頻道名稱（免 API Key）
+         */
+        async function fetchVideoMetadata(videoId) {
+            const metaCache = loadMetaCache();
+            if (metaCache[videoId] && metaCache[videoId].title && metaCache[videoId].channel) {
+                return metaCache[videoId];
+            }
+
+            try {
+                const targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
+                const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(targetUrl)}&format=json`);
+                if (!res.ok) throw new Error('oEmbed fetch failed');
+                const data = await res.json();
+                const meta = {
+                    title: data.title || `YouTube 影片 (${videoId})`,
+                    channel: data.author_name || 'YouTube 頻道'
+                };
+                metaCache[videoId] = meta;
+                saveMetaCache(metaCache);
+                return meta;
+            } catch (err) {
+                return {
+                    title: `YouTube 影片 (${videoId})`,
+                    channel: 'YouTube'
+                };
+            }
+        }
+
+        // 批次背景補齊尚未有標題的影片資訊，並即時更新畫面上的卡片文字
+        async function hydrateAllVideosMetadata() {
+            const uniqueIds = [...new Set(state.videos.map(v => v.id))];
+            await Promise.all(uniqueIds.map(async (id) => {
+                const meta = await fetchVideoMetadata(id);
+                state.videos.forEach(v => {
+                    if (v.id === id) {
+                        v.title = meta.title;
+                        v.channel = meta.channel;
+                    }
+                });
+                // 即時更新三組無縫軌道中所有對應卡片的文字與屬性
+                const matchingCards = track.querySelectorAll(`.video-card[data-video-id="${id}"]`);
+                matchingCards.forEach(card => {
+                    const titleEl = card.querySelector('.video-title');
+                    const channelEl = card.querySelector('.video-channel');
+                    const iframeEl = card.querySelector('iframe');
+                    if (titleEl) {
+                        titleEl.textContent = meta.title;
+                        titleEl.title = meta.title;
+                    }
+                    if (channelEl) {
+                        channelEl.textContent = meta.channel;
+                    }
+                    if (iframeEl) {
+                        iframeEl.title = meta.title;
+                    }
+                });
+            }));
+        }
 
         // 應用程式狀態管理
         const state = {
@@ -446,7 +518,6 @@
             state.playingCount = 0;
             track.innerHTML = '';
 
-            // 判斷是否為有效的 http/https 網頁環境（排除本機 file:// 直接雙擊開啟導致的 Referer/Origin 驗證錯誤）
             const isHttp = window.location.protocol.startsWith('http');
             const originParam = isHttp ? `&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}` : '';
 
@@ -486,9 +557,9 @@
                                 <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/20">
                                     ${escapeHtml(video.category)}
                                 </span>
-                                <span class="text-xs text-slate-400 truncate">${escapeHtml(video.channel)}</span>
+                                <span class="video-channel text-xs text-slate-400 truncate">${escapeHtml(video.channel)}</span>
                             </div>
-                            <h2 class="text-sm sm:text-base font-bold text-slate-100 truncate group-hover:text-indigo-300 transition-colors" title="${escapeHtml(video.title)}">
+                            <h2 class="video-title text-sm sm:text-base font-bold text-slate-100 truncate group-hover:text-indigo-300 transition-colors" title="${escapeHtml(video.title)}">
                                 ${escapeHtml(video.title)}
                             </h2>
                         </div>
@@ -551,9 +622,7 @@
                             onStateChange: (event) => handlePlayerStateChange(event, card)
                         }
                     });
-                } catch (err) {
-                    // 忽略尚未載入完成的 iframe 例外
-                }
+                } catch (err) {}
             });
         }
 
@@ -701,7 +770,7 @@
             if (text) text.textContent = statusLabel;
             if (mText) mText.textContent = statusLabel;
             if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${dotColor} animate-pulse`;
-            if (mDot) mDot.className = `w-2 h-2 rounded-full ${dotColor} animate-pulse`;
+            if (mDot) mDot.className = `w-2.5 h-2.5 rounded-full ${dotColor} animate-pulse`;
         }
 
         /**
@@ -758,6 +827,7 @@
          * 6. 解析各種格式的 YouTube 連結或 11 碼 Video ID
          */
         function extractYouTubeId(input) {
+            if (!input) return null;
             const trimmed = input.trim();
             if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
                 return trimmed;
@@ -821,7 +891,7 @@
                 state.baseSpeed = parseFloat(e.target.value);
             });
 
-            addVideoForm.addEventListener('submit', (e) => {
+            addVideoForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const rawVal = youtubeInput.value;
                 const videoId = extractYouTubeId(rawVal);
@@ -837,17 +907,21 @@
                     return;
                 }
 
+                youtubeInput.value = '';
+                showToast('正在抓取影片標題與頻道資訊...', '🔍');
+                const meta = await fetchVideoMetadata(videoId);
+
                 state.videos.unshift({
                     id: videoId,
-                    title: `自訂精選影片 (${videoId})`,
-                    channel: '使用者新增',
+                    title: meta.title,
+                    channel: meta.channel,
                     category: '自訂播放'
                 });
 
-                youtubeInput.value = '';
+                saveCustomVideos(state.videos);
                 smoothTargetX = null;
                 renderCarousel();
-                showToast('成功加入新影片並置於展示前列！', '🎬');
+                showToast(`已加入：${meta.title}`, '🎬');
             });
 
             window.addEventListener('resize', () => {
@@ -859,8 +933,9 @@
          * 8. 初始化應用程式
          */
         window.addEventListener('DOMContentLoaded', () => {
-            state.videos = fisherYatesShuffle(DEFAULT_VIDEOS);
+            state.videos = fisherYatesShuffle(loadInitialVideos());
             renderCarousel();
+            hydrateAllVideosMetadata();
             setupDragAndTouch();
             bindControls();
             updateStatusIndicator();
